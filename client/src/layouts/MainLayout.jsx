@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Compass, Home, LogIn, LogOut, PlusSquare, Shield, User } from 'lucide-react'
+import { BarChart3, Bell, Compass, Home, LogIn, LogOut, PlusSquare, Shield, User } from 'lucide-react'
 import BrandLogo from '../components/ui/BrandLogo'
 import Avatar from '../components/ui/Avatar'
 import { useAuth } from '../context/AuthContext'
@@ -33,6 +33,7 @@ export default function MainLayout() {
     { to: '/create', label: 'Create', icon: PlusSquare },
     { to: '/notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
     { to: '/profile', label: 'Profile', icon: User },
+    { to: '/dashboard', label: 'Dashboard', icon: BarChart3 },
     ...(isStaff ? [{ to: '/admin', label: 'Admin', icon: Shield }] : []),
   ]
 
@@ -142,14 +143,23 @@ export default function MainLayout() {
           <BrandLogo />
         </NavLink>
         {isAuthenticated ? (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-100"
-            aria-label="Logout"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/dashboard"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-pink-50 text-pink-600 transition hover:bg-pink-100"
+              aria-label="Dashboard"
+            >
+              <BarChart3 className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+              aria-label="Logout"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         ) : (
           <Link
             to="/login"

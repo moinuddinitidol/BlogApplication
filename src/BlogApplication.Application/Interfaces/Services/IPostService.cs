@@ -101,4 +101,12 @@ public interface IPostService
     Task<PostViewCountDto> GetPostViewCountAsync(
         Guid postId,
         CancellationToken cancellationToken = default);
+
+    Task<PostAnalyticsDto> GetPostAnalyticsAsync(
+        Guid postId,
+        Guid currentUserId,
+        bool isAdmin,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        CancellationToken cancellationToken = default);
 }

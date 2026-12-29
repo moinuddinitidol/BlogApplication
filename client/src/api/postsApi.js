@@ -89,6 +89,14 @@ export const postsApi = {
     return unwrapData(res)
   },
 
+  async getAnalytics(postId, { fromUtc, toUtc } = {}) {
+    const params = {}
+    if (fromUtc) params.fromUtc = fromUtc
+    if (toUtc) params.toUtc = toUtc
+    const res = await apiClient.get(`/posts/${postId}/analytics`, { params })
+    return unwrapData(res)
+  },
+
   async likePost(postId) {
     const res = await apiClient.post(`/likes/posts/${postId}`)
     return unwrapData(res)

@@ -8,6 +8,7 @@ import ExplorePage from './pages/ExplorePage'
 import PostDetailPage from './pages/PostDetailPage'
 import CreateEditPostPage from './pages/CreateEditPostPage'
 import ProfilePage from './pages/ProfilePage'
+import DashboardPage from './pages/DashboardPage'
 import NotificationsPage from './pages/NotificationsPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/auth/LoginPage'
@@ -41,6 +42,7 @@ export default function App() {
               <Route path="/create" element={<CreateEditPostPage />} />
               <Route path="/posts/:id/edit" element={<CreateEditPostPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />
 

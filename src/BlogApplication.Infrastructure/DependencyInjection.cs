@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using SocialAnalytics.EfCore.DependencyInjection;
 
 namespace BlogApplication.Infrastructure;
 
@@ -121,7 +122,10 @@ public static class DependencyInjection
         services.AddScoped<ILikeService, LikeService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
+        services.AddSocialAnalytics<ApplicationDbContext>();
 
         return services;
     }

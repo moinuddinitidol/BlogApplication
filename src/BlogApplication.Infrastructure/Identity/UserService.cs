@@ -6,13 +6,18 @@ using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
 using BlogApplication.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
+using SocialAnalytics.Contracts.Common;
+using SocialAnalytics.Contracts.Constants;
+using SocialAnalytics.Contracts.Enums;
+using SocialAnalytics.EfCore.Infrastructure;
 
 namespace BlogApplication.Infrastructure.Identity;
 
 public sealed class UserService(
     UserManager<ApplicationUser> userManager,
     IUnitOfWork unitOfWork,
-    IFileStorageService fileStorageService) : IUserService
+    IFileStorageService fileStorageService,
+    EventQueue eventQueue) : IUserService
 {
     public async Task<UserProfileDto> GetProfileByIdAsync(
         Guid userId,
@@ -133,6 +138,17 @@ public sealed class UserService(
                 Message = "started following you."
             }, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.UserFollowed,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = followerId.ToString(),
+            EntityType = nameof(EntityType.User),
+            EntityId = targetUserId.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
     }
 
     public async Task UnfollowUserAsync(
@@ -160,6 +176,18 @@ public sealed class UserService(
 
             await unitOfWork.Users.AdjustFollowCountsAsync(followerId, targetUserId, -1, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.UserUnfollowed,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = followerId.ToString(),
+            EntityType = nameof(EntityType.User),
+            EntityId = targetUserId.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
+
     }
 
     public async Task<PagedResult<UserSummaryDto>> GetFollowersAsync(

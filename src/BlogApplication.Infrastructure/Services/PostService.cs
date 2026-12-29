@@ -4,12 +4,22 @@ using BlogApplication.Application.DTOs.Posts;
 using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
+using SocialAnalytics.Contracts.Common;
+using SocialAnalytics.Contracts.Constants;
+using SocialAnalytics.Contracts.Enums;
+using SocialAnalytics.EfCore.Analytics;
+using SocialAnalytics.EfCore.Infrastructure;
+
 
 namespace BlogApplication.Infrastructure.Services;
 
 public sealed class PostService(
     IUnitOfWork unitOfWork,
-    IFileStorageService fileStorageService) : IPostService
+    IFileStorageService fileStorageService,
+    EventQueue eventQueue,
+    EngagementAnalyticsService engagementAnalytics,
+    VisibilityAnalyticsService visibilityAnalytics,
+    ReportingService reportingService) : IPostService
 {
     private const int MaxImagesPerPost = 10;
 
@@ -32,6 +42,17 @@ public sealed class PostService(
             await AttachHashtagsAsync(post, request.Hashtags, ct);
             await unitOfWork.Posts.AdjustUserPostCountAsync(authorId, +1, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Content.PostCreated,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = authorId.ToString(),
+            EntityType = nameof(EntityType.Post),
+            EntityId = post.Id.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
 
         return await unitOfWork.Posts.GetPostDtoByIdAsync(post.Id, authorId, cancellationToken)
             ?? throw new NotFoundException("Created post could not be retrieved.");
@@ -69,6 +90,17 @@ public sealed class PostService(
             unitOfWork.Posts.Update(post);
         }, cancellationToken);
 
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Content.PostUpdated,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = currentUserId.ToString(),
+            EntityType = nameof(EntityType.Post),
+            EntityId = post.Id.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
+
         return await unitOfWork.Posts.GetPostDtoByIdAsync(post.Id, currentUserId, cancellationToken)
             ?? throw new NotFoundException("Post not found.");
     }
@@ -89,6 +121,17 @@ public sealed class PostService(
             unitOfWork.Posts.SoftDelete(post);
             await unitOfWork.Posts.AdjustUserPostCountAsync(post.UserId, -1, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Content.PostDeleted,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = currentUserId.ToString(),
+            EntityType = nameof(EntityType.Post),
+            EntityId = post.Id.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
     }
 
     public async Task<PostDto> GetPostByIdAsync(
@@ -310,6 +353,20 @@ public sealed class PostService(
             counted = await unitOfWork.Posts.TryRecordViewAsync(postId, userId, ipAddress, userAgent, ct);
         }, cancellationToken);
 
+        if (counted)
+        {
+            await eventQueue.EnqueueAsync(new EventEnvelope
+            {
+                EventId = Guid.NewGuid().ToString("N"),
+                EventType = EventTypes.Visibility.PostViewQualified, 
+                OccurredAtUtc = DateTime.UtcNow,
+                ActorId = userId?.ToString(),
+                EntityType = nameof(EntityType.Post),
+                EntityId = postId.ToString(),
+                SchemaVersion = 1
+            }, CancellationToken.None);
+        }
+
         return new PostViewCountDto(postId, counted ? post.ViewCount + 1 : post.ViewCount, counted);
     }
 
@@ -322,6 +379,66 @@ public sealed class PostService(
 
         return new PostViewCountDto(postId, post.ViewCount, false);
     }
+
+    public async Task<PostAnalyticsDto> GetPostAnalyticsAsync(
+        Guid postId,
+        Guid currentUserId,
+        bool isAdmin,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var post = await unitOfWork.Posts.GetByIdAsync(postId, trackChanges: false, cancellationToken)
+            ?? throw new NotFoundException("Post not found.");
+
+        EnsureCanModify(post.UserId, currentUserId, isAdmin);
+
+        var endUtc = NormalizeUtc(toUtc) ?? DateTime.UtcNow;
+        var startUtc = NormalizeUtc(fromUtc) ?? DateTime.UnixEpoch; // all-time by default
+
+        if (startUtc > endUtc)
+        {
+            throw new BusinessRuleException("fromUtc cannot be later than toUtc.");
+        }
+
+        var entityId = postId.ToString();
+
+        var engagement = await engagementAnalytics.GetEngagementMetricsAsync(
+            fromUtc: startUtc,
+            toUtc: endUtc,
+            entityId: entityId,
+            actorId: null,
+            ct: cancellationToken);
+
+        var visibility = await visibilityAnalytics.GetVisibilityMetricsAsync(
+            fromUtc: startUtc,
+            toUtc: endUtc,
+            entityId: entityId,
+            actorId: null,
+            ct: cancellationToken);
+
+        var visibilityTillNow = await reportingService.GetVisibilityTillNowAsync(
+            fromUtc: startUtc,
+            entityId: entityId,
+            actorId: null,
+            ct: cancellationToken);
+
+        return new PostAnalyticsDto(
+            PostId: postId,
+            FromUtc: startUtc,
+            ToUtc: endUtc,
+            Engagement: engagement.ToDto(),
+            Visibility: visibility.ToDto(),
+            VisibilityTillNow: visibilityTillNow.ToDto());
+    }
+
+    private static DateTime? NormalizeUtc(DateTime? value) => value switch
+    {
+        null => null,
+        { Kind: DateTimeKind.Utc } dt => dt,
+        { Kind: DateTimeKind.Local } dt => dt.ToUniversalTime(),
+        var dt => DateTime.SpecifyKind(dt.Value, DateTimeKind.Utc)
+    };
 
     private async Task AttachCategoriesAsync(
         Post post,

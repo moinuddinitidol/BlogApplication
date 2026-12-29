@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Edit3,
@@ -19,6 +20,7 @@ import Avatar from '../components/ui/Avatar'
 import Spinner from '../components/ui/Spinner'
 import CommentSection from '../components/comments/CommentSection'
 import LikedByModal from '../components/posts/LikedByModal'
+import PostAnalyticsPanel from '../components/posts/PostAnalyticsPanel'
 import ReportModal from '../components/ui/ReportModal'
 import { formatCount, formatRelativeTime } from '../utils/formatters'
 
@@ -34,6 +36,7 @@ export default function PostDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [showLikedBy, setShowLikedBy] = useState(false)
   const [showReport, setShowReport] = useState(false)
+  const [showAnalytics, setShowAnalytics] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -141,6 +144,17 @@ export default function PostDetailPage() {
 
           {canModify && (
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAnalytics((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  showAnalytics
+                    ? 'border-pink-200 bg-pink-50 text-pink-700'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5" /> Analytics
+              </button>
               <Link
                 to={`/posts/${post.id}/edit`}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
@@ -295,6 +309,14 @@ export default function PostDetailPage() {
           </div>
         </div>
       </article>
+
+      {canModify && (
+        <PostAnalyticsPanel
+          postId={post.id}
+          isOpen={showAnalytics}
+          onToggle={() => setShowAnalytics((prev) => !prev)}
+        />
+      )}
 
       <CommentSection
         postId={post.id}

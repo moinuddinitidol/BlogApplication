@@ -5,6 +5,7 @@ using BlogApplication.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SocialAnalytics.EfCore.Data;
 
 namespace BlogApplication.Infrastructure.Persistence;
 
@@ -31,6 +32,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplySocialAnalyticsModel();
         ApplySoftDeleteQueryFilters(modelBuilder);
     }
 

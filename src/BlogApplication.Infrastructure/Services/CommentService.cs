@@ -5,10 +5,16 @@ using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
 using BlogApplication.Domain.Enums;
+using SocialAnalytics.Contracts.Common;
+using SocialAnalytics.Contracts.Constants;
+using SocialAnalytics.Contracts.Enums;
+using SocialAnalytics.EfCore.Infrastructure;
 
 namespace BlogApplication.Infrastructure.Services;
 
-public sealed class CommentService(IUnitOfWork unitOfWork) : ICommentService
+public sealed class CommentService(
+    IUnitOfWork unitOfWork,
+    EventQueue eventQueue) : ICommentService
 {
     public async Task<CommentDto> CreateCommentAsync(
         Guid userId,
@@ -86,6 +92,17 @@ public sealed class CommentService(IUnitOfWork unitOfWork) : ICommentService
                 }, ct);
             }
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.CommentCreated,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = userId.ToString(),
+            EntityType = nameof(EntityType.Comment),
+            EntityId = comment.Id.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
 
         return await unitOfWork.Comments.GetCommentDtoByIdAsync(comment.Id, userId, cancellationToken)
             ?? throw new NotFoundException("Created comment could not be retrieved.");

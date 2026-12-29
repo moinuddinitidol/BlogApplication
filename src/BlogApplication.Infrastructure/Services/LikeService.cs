@@ -6,10 +6,15 @@ using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
 using BlogApplication.Domain.Enums;
+using SocialAnalytics.Contracts.Common;
+using SocialAnalytics.Contracts.Constants;
+using SocialAnalytics.Contracts.Enums;
+using SocialAnalytics.EfCore.Infrastructure;
 
 namespace BlogApplication.Infrastructure.Services;
 
-public sealed class LikeService(IUnitOfWork unitOfWork) : ILikeService
+public sealed class LikeService(IUnitOfWork unitOfWork,
+    EventQueue eventQueue) : ILikeService
 {
     public async Task<LikeStatusDto> LikePostAsync(
         Guid postId,
@@ -43,6 +48,17 @@ public sealed class LikeService(IUnitOfWork unitOfWork) : ILikeService
             }
         }, cancellationToken);
 
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.PostLiked,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = userId.ToString(),
+            EntityType = nameof(EntityType.Post),
+            EntityId = postId.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
+
         return new LikeStatusDto(postId, count, true);
     }
 
@@ -67,6 +83,17 @@ public sealed class LikeService(IUnitOfWork unitOfWork) : ILikeService
 
             count = await unitOfWork.Likes.AdjustPostLikeCountAsync(postId, -1, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.PostUnliked,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = userId.ToString(),
+            EntityType = nameof(EntityType.Post),
+            EntityId = postId.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
 
         return new LikeStatusDto(postId, count, false);
     }
@@ -120,6 +147,17 @@ public sealed class LikeService(IUnitOfWork unitOfWork) : ILikeService
             await unitOfWork.Likes.AddCommentLikeAsync(commentId, userId, ct);
             count = await unitOfWork.Likes.AdjustCommentLikeCountAsync(commentId, +1, ct);
         }, cancellationToken);
+
+        await eventQueue.EnqueueAsync(new EventEnvelope
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = EventTypes.Engagement.CommentLiked,
+            OccurredAtUtc = DateTime.UtcNow,
+            ActorId = userId.ToString(),
+            EntityType = nameof(EntityType.Comment),
+            EntityId = commentId.ToString(),
+            SchemaVersion = 1
+        }, CancellationToken.None);
 
         return new LikeStatusDto(commentId, count, true);
     }
