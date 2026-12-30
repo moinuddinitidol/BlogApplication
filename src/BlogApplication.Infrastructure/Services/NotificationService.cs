@@ -19,14 +19,7 @@ public sealed class NotificationService(
         PaginationParams pagination,
         CancellationToken cancellationToken = default)
     {
-        var baseQuery = context.Notifications
-            .AsNoTracking()
-            .Where(n => n.RecipientUserId == userId);
-
-        if (unreadOnly)
-        {
-            baseQuery = baseQuery.Where(n => !n.IsRead);
-        }
+        var baseQuery = GetVisibleNotificationsQuery(userId, unreadOnly);
 
         var totalRecords = await baseQuery.CountAsync(cancellationToken);
 
@@ -64,10 +57,28 @@ public sealed class NotificationService(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var count = await unitOfWork.Repository<Notification>()
-            .CountAsync(n => n.RecipientUserId == userId && !n.IsRead, cancellationToken);
+        var count = await GetVisibleNotificationsQuery(userId, unreadOnly: true)
+            .CountAsync(cancellationToken);
 
         return new UnreadNotificationCountDto(count);
+    }
+
+    private IQueryable<Notification> GetVisibleNotificationsQuery(Guid userId, bool unreadOnly = false)
+    {
+        // Global soft-delete query filters on Posts, Comments, and Users exclude deleted targets/actors.
+        var query = context.Notifications
+            .AsNoTracking()
+            .Where(n => n.RecipientUserId == userId)
+            .Where(n => !n.PostId.HasValue || context.Posts.Any(p => p.Id == n.PostId.Value))
+            .Where(n => !n.CommentId.HasValue || context.Comments.Any(c => c.Id == n.CommentId.Value))
+            .Where(n => !n.ActorUserId.HasValue || context.Users.Any(u => u.Id == n.ActorUserId.Value));
+
+        if (unreadOnly)
+        {
+            query = query.Where(n => !n.IsRead);
+        }
+
+        return query;
     }
 
     public async Task MarkAsReadAsync(

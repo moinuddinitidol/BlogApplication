@@ -12,6 +12,9 @@ public sealed class PostLikeConfiguration : IEntityTypeConfiguration<PostLike>
         builder.ToTable("PostLikes");
         builder.HasKey(pl => new { pl.PostId, pl.UserId });
 
+        builder.Property(pl => pl.IsDeleted)
+            .HasDefaultValue(false);
+
         builder.HasIndex(pl => pl.UserId);
         builder.HasIndex(pl => new { pl.PostId, pl.CreatedAt });
 

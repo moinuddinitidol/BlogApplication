@@ -19,6 +19,18 @@ public sealed class LikeRepository(ApplicationDbContext context) : ILikeReposito
 
     public async Task AddPostLikeAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default)
     {
+        var existing = await _context.PostLikes
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(pl => pl.PostId == postId && pl.UserId == userId, cancellationToken);
+
+        if (existing is not null)
+        {
+            existing.IsDeleted = false;
+            existing.DeletedAt = null;
+            existing.CreatedAt = DateTime.UtcNow;
+            return;
+        }
+
         await _context.PostLikes.AddAsync(new PostLike
         {
             PostId = postId,
@@ -37,7 +49,8 @@ public sealed class LikeRepository(ApplicationDbContext context) : ILikeReposito
             return false;
         }
 
-        _context.PostLikes.Remove(existing);
+        existing.IsDeleted = true;
+        existing.DeletedAt = DateTime.UtcNow;
         return true;
     }
 
@@ -95,6 +108,18 @@ public sealed class LikeRepository(ApplicationDbContext context) : ILikeReposito
 
     public async Task AddCommentLikeAsync(Guid commentId, Guid userId, CancellationToken cancellationToken = default)
     {
+        var existing = await _context.CommentLikes
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(cl => cl.CommentId == commentId && cl.UserId == userId, cancellationToken);
+
+        if (existing is not null)
+        {
+            existing.IsDeleted = false;
+            existing.DeletedAt = null;
+            existing.CreatedAt = DateTime.UtcNow;
+            return;
+        }
+
         await _context.CommentLikes.AddAsync(new CommentLike
         {
             CommentId = commentId,
@@ -113,7 +138,8 @@ public sealed class LikeRepository(ApplicationDbContext context) : ILikeReposito
             return false;
         }
 
-        _context.CommentLikes.Remove(existing);
+        existing.IsDeleted = true;
+        existing.DeletedAt = DateTime.UtcNow;
         return true;
     }
 

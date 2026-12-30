@@ -2,6 +2,8 @@ using System.Text;
 using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Repositories;
 using BlogApplication.Application.Interfaces.Services;
+using BlogApplication.Infrastructure.Analytics;
+using BlogApplication.Infrastructure.BackgroundJobs;
 using BlogApplication.Infrastructure.Identity;
 using BlogApplication.Infrastructure.Persistence;
 using BlogApplication.Infrastructure.Persistence.Repositories;
@@ -126,6 +128,9 @@ public static class DependencyInjection
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
 
         services.AddSocialAnalytics<ApplicationDbContext>();
+        services.AddScoped<IAnalyticsEventPublisher, AnalyticsEventPublisher>();
+        services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
+        services.AddHostedService<BackgroundTaskWorker>();
 
         return services;
     }

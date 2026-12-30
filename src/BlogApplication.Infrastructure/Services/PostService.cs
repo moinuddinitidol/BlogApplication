@@ -4,11 +4,10 @@ using BlogApplication.Application.DTOs.Posts;
 using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
-using SocialAnalytics.Contracts.Common;
+using BlogApplication.Infrastructure.Analytics;
 using SocialAnalytics.Contracts.Constants;
 using SocialAnalytics.Contracts.Enums;
 using SocialAnalytics.EfCore.Analytics;
-using SocialAnalytics.EfCore.Infrastructure;
 
 
 namespace BlogApplication.Infrastructure.Services;
@@ -16,7 +15,7 @@ namespace BlogApplication.Infrastructure.Services;
 public sealed class PostService(
     IUnitOfWork unitOfWork,
     IFileStorageService fileStorageService,
-    EventQueue eventQueue,
+    IAnalyticsEventPublisher analyticsEventPublisher,
     EngagementAnalyticsService engagementAnalytics,
     VisibilityAnalyticsService visibilityAnalytics,
     ReportingService reportingService) : IPostService
@@ -43,16 +42,11 @@ public sealed class PostService(
             await unitOfWork.Posts.AdjustUserPostCountAsync(authorId, +1, ct);
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
-        {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Content.PostCreated,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = authorId.ToString(),
-            EntityType = nameof(EntityType.Post),
-            EntityId = post.Id.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Content.PostCreated,
+            EntityType.Post,
+            post.Id,
+            authorId);
 
         return await unitOfWork.Posts.GetPostDtoByIdAsync(post.Id, authorId, cancellationToken)
             ?? throw new NotFoundException("Created post could not be retrieved.");
@@ -90,16 +84,11 @@ public sealed class PostService(
             unitOfWork.Posts.Update(post);
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
-        {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Content.PostUpdated,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = currentUserId.ToString(),
-            EntityType = nameof(EntityType.Post),
-            EntityId = post.Id.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Content.PostUpdated,
+            EntityType.Post,
+            post.Id,
+            currentUserId);
 
         return await unitOfWork.Posts.GetPostDtoByIdAsync(post.Id, currentUserId, cancellationToken)
             ?? throw new NotFoundException("Post not found.");
@@ -122,16 +111,11 @@ public sealed class PostService(
             await unitOfWork.Posts.AdjustUserPostCountAsync(post.UserId, -1, ct);
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
-        {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Content.PostDeleted,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = currentUserId.ToString(),
-            EntityType = nameof(EntityType.Post),
-            EntityId = post.Id.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Content.PostDeleted,
+            EntityType.Post,
+            post.Id,
+            currentUserId);
     }
 
     public async Task<PostDto> GetPostByIdAsync(
@@ -355,16 +339,11 @@ public sealed class PostService(
 
         if (counted)
         {
-            await eventQueue.EnqueueAsync(new EventEnvelope
-            {
-                EventId = Guid.NewGuid().ToString("N"),
-                EventType = EventTypes.Visibility.PostViewQualified, 
-                OccurredAtUtc = DateTime.UtcNow,
-                ActorId = userId?.ToString(),
-                EntityType = nameof(EntityType.Post),
-                EntityId = postId.ToString(),
-                SchemaVersion = 1
-            }, CancellationToken.None);
+            await analyticsEventPublisher.PublishAsync(
+                EventTypes.Visibility.PostViewQualified,
+                EntityType.Post,
+                postId,
+                userId);
         }
 
         return new PostViewCountDto(postId, counted ? post.ViewCount + 1 : post.ViewCount, counted);

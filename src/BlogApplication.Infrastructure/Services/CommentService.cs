@@ -5,16 +5,17 @@ using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
 using BlogApplication.Domain.Enums;
-using SocialAnalytics.Contracts.Common;
+using BlogApplication.Infrastructure.Analytics;
+using BlogApplication.Infrastructure.BackgroundJobs;
 using SocialAnalytics.Contracts.Constants;
 using SocialAnalytics.Contracts.Enums;
-using SocialAnalytics.EfCore.Infrastructure;
 
 namespace BlogApplication.Infrastructure.Services;
 
 public sealed class CommentService(
     IUnitOfWork unitOfWork,
-    EventQueue eventQueue) : ICommentService
+    IAnalyticsEventPublisher analyticsEventPublisher,
+    IBackgroundTaskQueue backgroundTaskQueue) : ICommentService
 {
     public async Task<CommentDto> CreateCommentAsync(
         Guid userId,
@@ -78,31 +79,24 @@ public sealed class CommentService(
         {
             await unitOfWork.Comments.AddAsync(comment, ct);
             await unitOfWork.Comments.AdjustPostCommentCountAsync(request.PostId, +1, ct);
-
-            if (notifyRecipientId.HasValue)
-            {
-                await unitOfWork.Repository<Notification>().AddAsync(new Notification
-                {
-                    RecipientUserId = notifyRecipientId.Value,
-                    ActorUserId = userId,
-                    Type = notificationType,
-                    Message = notificationMessage,
-                    PostId = request.PostId,
-                    CommentId = comment.Id
-                }, ct);
-            }
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
+        if (notifyRecipientId.HasValue)
         {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Engagement.CommentCreated,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = userId.ToString(),
-            EntityType = nameof(EntityType.Comment),
-            EntityId = comment.Id.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+            await backgroundTaskQueue.EnqueueNotificationAsync(
+                notifyRecipientId.Value,
+                userId,
+                notificationType,
+                notificationMessage,
+                postId: request.PostId,
+                commentId: comment.Id);
+        }
+
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Engagement.CommentCreated,
+            EntityType.Comment,
+            comment.Id,
+            userId);
 
         return await unitOfWork.Comments.GetCommentDtoByIdAsync(comment.Id, userId, cancellationToken)
             ?? throw new NotFoundException("Created comment could not be retrieved.");

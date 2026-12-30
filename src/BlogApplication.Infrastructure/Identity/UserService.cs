@@ -5,11 +5,11 @@ using BlogApplication.Application.Interfaces.Persistence;
 using BlogApplication.Application.Interfaces.Services;
 using BlogApplication.Domain.Entities;
 using BlogApplication.Domain.Enums;
+using BlogApplication.Infrastructure.Analytics;
+using BlogApplication.Infrastructure.BackgroundJobs;
 using Microsoft.AspNetCore.Identity;
-using SocialAnalytics.Contracts.Common;
 using SocialAnalytics.Contracts.Constants;
 using SocialAnalytics.Contracts.Enums;
-using SocialAnalytics.EfCore.Infrastructure;
 
 namespace BlogApplication.Infrastructure.Identity;
 
@@ -17,7 +17,8 @@ public sealed class UserService(
     UserManager<ApplicationUser> userManager,
     IUnitOfWork unitOfWork,
     IFileStorageService fileStorageService,
-    EventQueue eventQueue) : IUserService
+    IAnalyticsEventPublisher analyticsEventPublisher,
+    IBackgroundTaskQueue backgroundTaskQueue) : IUserService
 {
     public async Task<UserProfileDto> GetProfileByIdAsync(
         Guid userId,
@@ -129,26 +130,19 @@ public sealed class UserService(
         {
             await unitOfWork.Users.AddFollowAsync(followerId, targetUserId, ct);
             await unitOfWork.Users.AdjustFollowCountsAsync(followerId, targetUserId, +1, ct);
-
-            await unitOfWork.Repository<Notification>().AddAsync(new Notification
-            {
-                RecipientUserId = targetUserId,
-                ActorUserId = followerId,
-                Type = NotificationType.UserFollowed,
-                Message = "started following you."
-            }, ct);
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
-        {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Engagement.UserFollowed,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = followerId.ToString(),
-            EntityType = nameof(EntityType.User),
-            EntityId = targetUserId.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+        await backgroundTaskQueue.EnqueueNotificationAsync(
+            targetUserId,
+            followerId,
+            NotificationType.UserFollowed,
+            "started following you.");
+
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Engagement.UserFollowed,
+            EntityType.User,
+            targetUserId,
+            followerId);
     }
 
     public async Task UnfollowUserAsync(
@@ -177,16 +171,11 @@ public sealed class UserService(
             await unitOfWork.Users.AdjustFollowCountsAsync(followerId, targetUserId, -1, ct);
         }, cancellationToken);
 
-        await eventQueue.EnqueueAsync(new EventEnvelope
-        {
-            EventId = Guid.NewGuid().ToString("N"),
-            EventType = EventTypes.Engagement.UserUnfollowed,
-            OccurredAtUtc = DateTime.UtcNow,
-            ActorId = followerId.ToString(),
-            EntityType = nameof(EntityType.User),
-            EntityId = targetUserId.ToString(),
-            SchemaVersion = 1
-        }, CancellationToken.None);
+        await analyticsEventPublisher.PublishAsync(
+            EventTypes.Engagement.UserUnfollowed,
+            EntityType.User,
+            targetUserId,
+            followerId);
 
     }
 

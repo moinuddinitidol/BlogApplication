@@ -14,6 +14,9 @@ public sealed class UserFollowConfiguration : IEntityTypeConfiguration<UserFollo
 
         builder.HasKey(uf => new { uf.FollowerId, uf.FollowingId });
 
+        builder.Property(uf => uf.IsDeleted)
+            .HasDefaultValue(false);
+
         builder.HasIndex(uf => uf.FollowingId);
 
         builder.HasOne<ApplicationUser>()

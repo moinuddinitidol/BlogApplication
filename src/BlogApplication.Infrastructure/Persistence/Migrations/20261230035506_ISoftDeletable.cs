@@ -6,13 +6,52 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace BlogApplication.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialSocialAnalytics : Migration
+    public partial class ISoftDeletable : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.EnsureSchema(
                 name: "analytics");
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "DeletedAt",
+                table: "UserFollows",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "IsDeleted",
+                table: "UserFollows",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "DeletedAt",
+                table: "PostLikes",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "IsDeleted",
+                table: "PostLikes",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "DeletedAt",
+                table: "CommentLikes",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "IsDeleted",
+                table: "CommentLikes",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
 
             migrationBuilder.CreateTable(
                 name: "daily_actor_rollups",
@@ -175,6 +214,30 @@ namespace BlogApplication.Infrastructure.Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "raw_events",
                 schema: "analytics");
+
+            migrationBuilder.DropColumn(
+                name: "DeletedAt",
+                table: "UserFollows");
+
+            migrationBuilder.DropColumn(
+                name: "IsDeleted",
+                table: "UserFollows");
+
+            migrationBuilder.DropColumn(
+                name: "DeletedAt",
+                table: "PostLikes");
+
+            migrationBuilder.DropColumn(
+                name: "IsDeleted",
+                table: "PostLikes");
+
+            migrationBuilder.DropColumn(
+                name: "DeletedAt",
+                table: "CommentLikes");
+
+            migrationBuilder.DropColumn(
+                name: "IsDeleted",
+                table: "CommentLikes");
         }
     }
 }

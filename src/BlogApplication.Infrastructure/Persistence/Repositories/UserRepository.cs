@@ -176,6 +176,18 @@ public sealed class UserRepository(ApplicationDbContext context) : IUserReposito
         Guid followingId,
         CancellationToken cancellationToken = default)
     {
+        var existing = await _context.UserFollows
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(f => f.FollowerId == followerId && f.FollowingId == followingId, cancellationToken);
+
+        if (existing is not null)
+        {
+            existing.IsDeleted = false;
+            existing.DeletedAt = null;
+            existing.CreatedAt = DateTime.UtcNow;
+            return;
+        }
+
         var follow = new UserFollow
         {
             FollowerId = followerId,
@@ -199,7 +211,8 @@ public sealed class UserRepository(ApplicationDbContext context) : IUserReposito
             return false;
         }
 
-        _context.UserFollows.Remove(existing);
+        existing.IsDeleted = true;
+        existing.DeletedAt = DateTime.UtcNow;
         return true;
     }
 
