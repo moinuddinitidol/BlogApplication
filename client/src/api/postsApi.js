@@ -93,7 +93,7 @@ export const postsApi = {
     const params = {}
     if (fromUtc) params.fromUtc = fromUtc
     if (toUtc) params.toUtc = toUtc
-    const res = await apiClient.get(`/posts/${postId}/analytics`, { params })
+    const res = await apiClient.get(`/analytics/entities/${postId}`, { params })
     return unwrapData(res)
   },
 

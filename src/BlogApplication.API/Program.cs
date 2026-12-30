@@ -10,6 +10,8 @@ using BlogApplication.Infrastructure.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.OpenApi;
 using Serilog;
+using SocialAnalytics.AspNetCore.DependencyInjection;
+using SocialAnalytics.AspNetCore.Endpoints;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -32,6 +34,13 @@ try
 
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+
+    // 1. Register SocialAnalytics.AspNetCore (optional: remove the lambda if you don't want the ApiResponse wrapper)
+    builder.Services.AddSocialAnalyticsAspNetCore(options =>
+    {
+        options.ResponseWrapper = (data, message) =>
+            ApiResponse<object?>.Ok(data, message);
+    });
 
     var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
     builder.Services.AddCors(options =>
@@ -152,6 +161,7 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
+    app.MapSocialAnalyticsEndpoints(); // 2. Auto-discovers and maps all SocialAnalytics endpoints
     app.MapHealthChecks("/health");
 
     await app.RunAsync();

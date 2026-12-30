@@ -7,6 +7,10 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageReference Include="SocialAnalytics.AspNetCore" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Contracts" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Core" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.EfCore" Version="1.1.1" />
   </ItemGroup>
 
   <PropertyGroup>

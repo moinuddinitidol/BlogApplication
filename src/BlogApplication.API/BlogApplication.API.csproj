@@ -16,6 +16,10 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="SocialAnalytics.AspNetCore" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Contracts" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Core" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.EfCore" Version="1.1.1" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 

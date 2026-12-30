@@ -318,21 +318,21 @@ public sealed class PostsController(
         return Ok(ApiResponse<PostViewCountDto>.Ok(result, "Post view count retrieved successfully."));
     }
 
-    [HttpGet("{id:guid}/analytics")]
-    [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<PostAnalyticsDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPostAnalytics(
-    Guid id,
-    [FromQuery] DateTime? fromUtc,
-    [FromQuery] DateTime? toUtc,
-    CancellationToken cancellationToken)
-    {
-        var userId = currentUserService.UserId ?? throw new UnauthorizedException();
-        var isAdmin = currentUserService.IsInRole(AppRoles.Admin);
-        var result = await postService.GetPostAnalyticsAsync(id, userId, isAdmin, fromUtc, toUtc, cancellationToken);
-        return Ok(ApiResponse<PostAnalyticsDto>.Ok(result, "Post analytics retrieved successfully."));
-    }
+    //[HttpGet("{id:guid}/analytics")]
+    //[Authorize]
+    //[ProducesResponseType(typeof(ApiResponse<PostAnalyticsDto>), StatusCodes.Status200OK)]
+    //[ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status400BadRequest)]
+    //[ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status403Forbidden)]
+    //[ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status404NotFound)]
+    //public async Task<IActionResult> GetPostAnalytics(
+    //Guid id,
+    //[FromQuery] DateTime? fromUtc,
+    //[FromQuery] DateTime? toUtc,
+    //CancellationToken cancellationToken)
+    //{
+    //    var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+    //    var isAdmin = currentUserService.IsInRole(AppRoles.Admin);
+    //    var result = await postService.GetPostAnalyticsAsync(id, userId, isAdmin, fromUtc, toUtc, cancellationToken);
+    //    return Ok(ApiResponse<PostAnalyticsDto>.Ok(result, "Post analytics retrieved successfully."));
+    //}
 }

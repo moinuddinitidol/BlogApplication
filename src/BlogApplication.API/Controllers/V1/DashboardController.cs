@@ -16,21 +16,21 @@ public sealed class DashboardController(
     IDashboardService dashboardService,
     ICurrentUserService currentUserService) : ControllerBase
 {
-    [HttpGet("me")]
-    [ProducesResponseType(typeof(ApiResponse<UserDashboardDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<UserDashboardDto>), StatusCodes.Status400BadRequest)]
-    [Authorize]
-    public async Task<IActionResult> GetMyDashboard(
-        [FromQuery] DashboardDateRangeQuery query,
-        CancellationToken cancellationToken)
-    {
-        var userId = currentUserService.UserId ?? throw new UnauthorizedException();
-        var dashboard = await dashboardService.GetMyDashboardAsync(
-            userId,
-            query.FromUtc,
-            query.ToUtc,
-            cancellationToken);
+    //[HttpGet("me")]
+    //[ProducesResponseType(typeof(ApiResponse<UserDashboardDto>), StatusCodes.Status200OK)]
+    //[ProducesResponseType(typeof(ApiResponse<UserDashboardDto>), StatusCodes.Status400BadRequest)]
+    //[Authorize]
+    //public async Task<IActionResult> GetMyDashboard(
+    //    [FromQuery] DashboardDateRangeQuery query,
+    //    CancellationToken cancellationToken)
+    //{
+    //    var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+    //    var dashboard = await dashboardService.GetMyDashboardAsync(
+    //        userId,
+    //        query.FromUtc,
+    //        query.ToUtc,
+    //        cancellationToken);
 
-        return Ok(ApiResponse<UserDashboardDto>.Ok(dashboard, "Dashboard retrieved successfully."));
-    }
+    //    return Ok(ApiResponse<UserDashboardDto>.Ok(dashboard, "Dashboard retrieved successfully."));
+    //}
 }

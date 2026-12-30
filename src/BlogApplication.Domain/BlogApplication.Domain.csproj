@@ -6,4 +6,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="SocialAnalytics.AspNetCore" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Contracts" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.Core" Version="1.1.1" />
+    <PackageReference Include="SocialAnalytics.EfCore" Version="1.1.1" />
+  </ItemGroup>
+
 </Project>
